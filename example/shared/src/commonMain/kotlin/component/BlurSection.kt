@@ -463,6 +463,7 @@ private fun ForegroundBlurDemo() {
                                 contrast = contrast,
                                 saturation = saturation,
                             ),
+                            // Exercises the specialized ColorBurn/LinearLight/Lab shader with an alpha mask.
                             contentBlendMode = ComposeBlendMode.DstIn,
                         ),
                 )

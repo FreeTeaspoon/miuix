@@ -255,7 +255,7 @@ class NavSwipeScrollConflictTest {
     }
 
     @Test
-    fun secondPointerAfterClaimCancelsInsteadOfCommitting() = runComposeUiTest {
+    fun initiatingPointerKeepsOwnershipAfterSecondPointer() = runComposeUiTest {
         var commits = 0
         var cancels = 0
         setContent {
@@ -281,15 +281,23 @@ class NavSwipeScrollConflictTest {
         onRoot().performTouchInput {
             down(pointerId = 0, position = Offset(width * 0.05f, centerY))
             moveTo(pointerId = 0, position = Offset(width * 0.4f, centerY))
+        }
+        waitForIdle()
+        onRoot().performTouchInput {
             down(pointerId = 1, position = Offset(width * 0.7f, centerY))
-            moveTo(pointerId = 0, position = Offset(width * 0.95f, centerY))
+            moveTo(pointerId = 0, position = Offset(width * 0.8f, centerY), delayMillis = 160)
             up(pointerId = 1)
-            up(pointerId = 0)
         }
         waitForIdle()
 
-        assertEquals(0, commits, "a multi-touch interruption must never commit the pop")
-        assertEquals(1, cancels, "a claimed sequence must settle back after multi-touch interruption")
+        assertEquals(0, commits, "lifting the second pointer must not commit the pop")
+        assertEquals(0, cancels, "a second pointer must not cancel the initiating pointer's swipe")
+
+        onRoot().performTouchInput { up(pointerId = 0) }
+        waitForIdle()
+
+        assertEquals(1, commits, "lifting the initiating pointer commits its swipe")
+        assertEquals(0, cancels, "the claimed swipe keeps its original owner")
     }
 
     @Test

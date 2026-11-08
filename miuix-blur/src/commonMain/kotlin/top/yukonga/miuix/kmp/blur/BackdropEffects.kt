@@ -7,14 +7,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
-import top.yukonga.miuix.kmp.blur.internal.BLEND_MODE_SHADER_EXTENDED
-import top.yukonga.miuix.kmp.blur.internal.BLEND_MODE_SHADER_EXTENDED_RAMP
-import top.yukonga.miuix.kmp.blur.internal.BLEND_MODE_SHADER_STANDARD
-import top.yukonga.miuix.kmp.blur.internal.BLEND_MODE_SHADER_STANDARD_RAMP
 import top.yukonga.miuix.kmp.blur.internal.BLUR_KERNEL_REACH
 import top.yukonga.miuix.kmp.blur.internal.BLUR_RADIUS_TO_SIGMA
 import top.yukonga.miuix.kmp.blur.internal.PROGRESSIVE_LEVEL_FRACTION_1
 import top.yukonga.miuix.kmp.blur.internal.adjustedVarianceForExp
+import top.yukonga.miuix.kmp.blur.internal.buildSpecializedBlendModeShader
 import top.yukonga.miuix.kmp.blur.internal.chain
 import top.yukonga.miuix.kmp.blur.internal.computeDownScaleBlend
 import top.yukonga.miuix.kmp.blur.internal.createBlurEffect
@@ -283,9 +280,10 @@ internal fun obtainBlendColorsEffect(scope: BackdropEffectScopeImpl, colors: Blu
     if (cached != null && scope.cachedBlendColors == colors) return cached
 
     val needsExtended = colors.needsExtendedBlend()
+    val modes = colors.blendColors.take(MAX_BLEND_LAYERS).map { it.mode.value }.toSet()
     val shader = scope.obtainRuntimeShader(
-        if (needsExtended) "MiBlendModesExt" else "MiBlendModesStd",
-        if (needsExtended) BLEND_MODE_SHADER_EXTENDED else BLEND_MODE_SHADER_STANDARD,
+        "MiBlendModes:${modes.sorted()}",
+        buildSpecializedBlendModeShader(modes),
     )
     shader.setBlendLayerUniforms(scope, colors, needsExtended)
     return createRuntimeShaderEffect(shader, "child").also {
@@ -310,9 +308,10 @@ internal fun buildRampBlendColorsEffect(
     curve: Float,
 ): RenderEffect {
     val needsExtended = colors.needsExtendedBlend()
+    val modes = colors.blendColors.take(MAX_BLEND_LAYERS).map { it.mode.value }.toSet()
     val shader = scope.obtainRuntimeShader(
-        if (needsExtended) "MiBlendModesExtRamp" else "MiBlendModesStdRamp",
-        if (needsExtended) BLEND_MODE_SHADER_EXTENDED_RAMP else BLEND_MODE_SHADER_STANDARD_RAMP,
+        "MiBlendModesRamp:${modes.sorted()}",
+        buildSpecializedBlendModeShader(modes, rampMix = true),
     )
     shader.setBlendLayerUniforms(scope, colors, needsExtended)
     shader.setFloatUniform("in_gradAxis", ax, ay)

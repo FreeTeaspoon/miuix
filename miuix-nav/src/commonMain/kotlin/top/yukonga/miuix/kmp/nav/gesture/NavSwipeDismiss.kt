@@ -295,21 +295,16 @@ internal fun Modifier.navSwipeDismissImpl(
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 if (externalGestureOwnsSequence()) return@awaitEachGesture
                 val change = event.changes.firstOrNull { it.id == down.id }
-                if (forceCancel || event.changes.any { it.id != down.id && it.pressed } || change == null) {
+                if (change == null) {
                     forceCancel = true
-                    event.changes.forEach { it.consume() }
-                    if (event.changes.none { it.pressed }) break
-                    continue
-                }
-                velocityTracker.addPosition(change.uptimeMillis, change.position)
-                if (!change.pressed) {
-                    event.changes.forEach { it.consume() }
                     break
                 }
+                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                if (!change.pressed) break
                 val delta = change.positionChange()
                 val axisDelta = if (isHorizontal) delta.x else delta.y
                 dismissTravelPx += dismissSign * axisDelta
-                change.consume()
+                event.changes.forEach { it.consume() }
                 // Unclamped here; anchoredProgress clamps the total to [min(anchor, 0), MAX_FINGER_PROGRESS].
                 val fingerProgress = dismissTravelPx / extent
                 val touchY = change.position.y

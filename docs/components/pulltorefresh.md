@@ -35,6 +35,7 @@ LaunchedEffect(isRefreshing) {
 Surface {
     PullToRefresh(
         isRefreshing = isRefreshing,
+        enabled = true,
         onRefresh = { isRefreshing = true },
         pullToRefreshState = pullToRefreshState,
     ) {
@@ -75,6 +76,7 @@ PullToRefresh has the following states:
 | ----------------------- | ---------------------- | ------------------------------ | -------------------------------------- | -------- |
 | isRefreshing            | Boolean                | Refresh state                  | None                                   | Yes      |
 | onRefresh               | () -> Unit             | Refresh callback function      | None                                   | Yes      |
+| enabled | Boolean | Allow user pull gestures; preserves content and scroll state | true | No |
 | modifier                | Modifier               | Container modifier             | Modifier                               | No       |
 | pullToRefreshState      | PullToRefreshState     | PullToRefresh state            | rememberPullToRefreshState()           | No       |
 | contentPadding          | PaddingValues          | Content padding                | PaddingValues(0.dp)                    | No       |

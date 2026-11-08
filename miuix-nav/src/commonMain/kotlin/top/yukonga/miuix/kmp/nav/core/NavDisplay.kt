@@ -687,9 +687,7 @@ private fun NavDisplayLayout(
         }
 
         // Highest visible layer; the fullscreen dim scrim renders just beneath it.
-        val topMostVisibleIndex = visibleEntries.fold(-1) { acc, e ->
-            maxOf(acc, indexByContentKey[e.contentKey] ?: -1)
-        }
+        val topMostVisibleKey = visibleEntries.lastOrNull()?.contentKey
 
         visibleEntries.fastForEach { entry ->
             key(entry.contentKey) {
@@ -713,7 +711,7 @@ private fun NavDisplayLayout(
                     val upperEntry = presentation.presented.firstOrNull { indexByContentKey[it.contentKey] == entryIndex + 1 }
                     val upperTransition = upperEntry?.transitionOrNull() ?: transition
 
-                    if (effects.dimAmount > 0f && entryIndex == topMostVisibleIndex && entryIndex > 0) {
+                    if (effects.dimAmount > 0f && entry.contentKey == topMostVisibleKey && entryIndex > 0) {
                         // Fullscreen dim scrim UNDER the top-most visible layer (reference shell
                         // behavior): it must cover the entering page AND the backdrop revealed
                         // around it when a card-style transition scales layers down — a scrim

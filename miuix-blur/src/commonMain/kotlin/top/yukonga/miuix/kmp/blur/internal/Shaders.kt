@@ -537,6 +537,19 @@ internal fun buildBlendModeShader(includeExtended: Boolean, rampMix: Boolean = f
     )
 }
 
+/** Keeps unused blend branches out of GPU programs on drivers with limited compiler memory. */
+internal fun buildSpecializedBlendModeShader(modes: Set<Int>, rampMix: Boolean = false): String = buildBlendModeShader(includeExtended = modes.any { it >= 100 }, rampMix = rampMix)
+    .lineSequence()
+    .mapNotNull { line ->
+        val dispatch = BLEND_DISPATCH.find(line) ?: return@mapNotNull line
+        if (dispatch.groupValues[1].toInt() !in modes) return@mapNotNull null
+        // Independent equality checks preserve the result and do not need a leading else.
+        line.replace("else if (mode ==", "if (mode ==")
+    }
+    .joinToString("\n")
+
+private val BLEND_DISPATCH = Regex("(?:else )?if \\(mode == (\\d+)\\)")
+
 internal val BLEND_MODE_SHADER_STANDARD: String = buildBlendModeShader(includeExtended = false)
 internal val BLEND_MODE_SHADER_EXTENDED: String = buildBlendModeShader(includeExtended = true)
 internal val BLEND_MODE_SHADER_STANDARD_RAMP: String = buildBlendModeShader(includeExtended = false, rampMix = true)

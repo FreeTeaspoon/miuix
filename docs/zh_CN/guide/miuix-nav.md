@@ -66,6 +66,8 @@ while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
 
 reconciler 把每次变化分类为 `Push` / `Pop` / `MultiPush(n)` / `MultiPop(n)` / `Replace` / `ReplaceAll`，并经 `NavTransitionScope.change` 暴露给转场，使你能对「连续 pop n 层」与「单次 pop」做不同动画。
 
+当 push 打断 pop 动画时，一旦当前 entry 占据了相同的栈位置，已移除的 entry 就会卸载。所选页面会立即显示，并在随后关闭的整个过程中保持自身内容。只有最上方的可见 entry 拥有暗色遮罩，包括替换清理执行前的那次组合。
+
 ## 转场
 
 内置预设库 `NavTransitions`：

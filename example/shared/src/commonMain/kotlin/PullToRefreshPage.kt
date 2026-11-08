@@ -135,6 +135,7 @@ fun PullToRefreshPage(
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
             PullToRefresh(
                 isRefreshing = isRefreshing,
+                enabled = true,
                 onRefresh = { isRefreshing = true },
                 pullToRefreshState = pullToRefreshState,
                 topAppBarScrollBehavior = if (appState.showTopAppBar) topAppBarScrollBehavior else null,

@@ -101,6 +101,7 @@ import kotlin.math.sin
  * should initiate the data loading, set `isRefreshing` to `true`, and is responsible for
  * eventually setting it back to `false` upon completion. It is not invoked when the indicator
  * settles while `isRefreshing` is already `true`; the gesture joins the refresh in progress.
+ * @param enabled Whether user pull gestures may request a refresh. Does not remove content or reset scrolling.
  * @param modifier The modifier to be applied to this container.
  * @param pullToRefreshState The state object that manages the UI and animations of the indicator.
  * See [rememberPullToRefreshState].
@@ -126,6 +127,7 @@ fun PullToRefresh(
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     pullToRefreshState: PullToRefreshState = rememberPullToRefreshState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     topAppBarScrollBehavior: ScrollBehavior? = null,
@@ -138,7 +140,8 @@ fun PullToRefresh(
 ) {
     val coroutineScope = rememberCoroutineScope()
     val overScrollState = LocalOverScrollState.current
-    val currentOnRefresh by rememberUpdatedState(onRefresh)
+    val currentEnabled by rememberUpdatedState(enabled)
+    val currentOnRefresh by rememberUpdatedState({ if (enabled) onRefresh() })
     val currentIsRefreshing by rememberUpdatedState(isRefreshing)
     // Level reader for long-lived closures; capturing the raw Boolean would freeze it.
     val isRefreshingNow: () -> Boolean = remember { { currentIsRefreshing } }
@@ -180,6 +183,7 @@ fun PullToRefresh(
                 pullToRefreshState,
                 topAppBarScrollBehavior,
                 overScrollState,
+                enabled = { currentEnabled },
             )
         }
 
@@ -192,7 +196,7 @@ fun PullToRefresh(
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent()
-                    val active = when (event.type) {
+                    val active = currentEnabled && when (event.type) {
                         PointerEventType.PanStart, PointerEventType.PanMove -> true
                         PointerEventType.PanEnd -> false
                         PointerEventType.Scroll -> pullToRefreshState.isGestureActive
@@ -205,7 +209,7 @@ fun PullToRefresh(
                             (pullToRefreshState.refreshState == RefreshState.Pulling || pullToRefreshState.refreshState == RefreshState.ThresholdReached)
                         ) {
                             coroutineScope.launch {
-                                pullToRefreshState.handlePointerRelease(currentOnRefresh, isRefreshingNow)
+                                pullToRefreshState.handlePointerRelease(currentOnRefresh, isRefreshingNow, canRefresh = { currentEnabled })
                             }
                         }
                     }
@@ -501,14 +505,14 @@ class PullToRefreshState(
     }
 
     /** Handles the pointer release event to either trigger a refresh or rebound the indicator. */
-    internal suspend fun handlePointerRelease(onRefresh: () -> Unit, isRefreshingNow: () -> Boolean) {
+    internal suspend fun handlePointerRelease(onRefresh: () -> Unit, isRefreshingNow: () -> Boolean, canRefresh: () -> Boolean = { true }) {
         if (isProcessingRelease || isRefreshing || isRebounding) return
         // Cleared only by the launch that owns the release: a release racing an in-flight rebound
         // early-returns above, and a pre-guard clear would erase a catch's isTouching and fire onRefresh.
         isTouching = false
         isProcessingRelease = true
         try {
-            if (dragOffset > 0f && dragOffset >= triggerProgressOffset) {
+            if (canRefresh() && dragOffset > 0f && dragOffset >= triggerProgressOffset) {
                 // If pulled past threshold, will then call startRefreshing().
                 startRefreshing(onRefresh, isRefreshingNow)
             } else {
@@ -631,8 +635,10 @@ private fun createPullToRefreshConnection(
     pullToRefreshState: PullToRefreshState,
     topAppBarScrollBehavior: ScrollBehavior?,
     overScrollState: OverScrollState,
+    enabled: () -> Boolean,
 ): NestedScrollConnection = object : NestedScrollConnection {
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (!enabled()) return topAppBarScrollBehavior?.nestedScrollConnection?.onPreScroll(available, source) ?: Offset.Zero
         when (pullToRefreshState.refreshState) {
             RefreshState.Idle -> {
                 val consumedByAppBar = topAppBarScrollBehavior?.nestedScrollConnection?.onPreScroll(available, source) ?: Offset.Zero
@@ -657,6 +663,7 @@ private fun createPullToRefreshConnection(
     }
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (!enabled()) return topAppBarScrollBehavior?.nestedScrollConnection?.onPostScroll(consumed, available, source) ?: Offset.Zero
         when (pullToRefreshState.refreshState) {
             RefreshState.RefreshComplete, RefreshState.Refreshing -> {
                 return available
@@ -675,6 +682,7 @@ private fun createPullToRefreshConnection(
     }
 
     override suspend fun onPreFling(available: Velocity): Velocity {
+        if (!enabled()) return Velocity.Zero
         if (pullToRefreshState.refreshState != RefreshState.Idle) {
             return available
         }
@@ -682,6 +690,7 @@ private fun createPullToRefreshConnection(
     }
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        if (!enabled()) return topAppBarScrollBehavior?.nestedScrollConnection?.onPostFling(consumed, available) ?: Velocity.Zero
         if (pullToRefreshState.refreshState != RefreshState.Idle) {
             // Ensure the indicator cancels and rebounds to zero.
             if (

@@ -58,6 +58,7 @@ fun PullToRefreshDemo() {
 
             PullToRefresh(
                 isRefreshing = isRefreshing,
+                enabled = true,
                 onRefresh = { isRefreshing = true },
                 pullToRefreshState = pullToRefreshState,
             ) {

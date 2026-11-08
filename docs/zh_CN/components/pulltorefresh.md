@@ -35,6 +35,7 @@ LaunchedEffect(isRefreshing) {
 Surface {
     PullToRefresh(
         isRefreshing = isRefreshing,
+        enabled = true,
         onRefresh = { isRefreshing = true },
         pullToRefreshState = pullToRefreshState,
     ) {
@@ -75,6 +76,7 @@ PullToRefresh 组件有以下几种状态：
 | ----------------------- | ---------------------- | ------------------------ | -------------------------------------- | -------- |
 | isRefreshing            | Boolean                | 是否正在刷新             | 无                                     | 是       |
 | onRefresh               | () -> Unit             | 刷新触发时的回调函数     | 无                                     | 是       |
+| enabled | Boolean | Allow user pull gestures; preserves content and scroll state | true | No |
 | modifier                | Modifier               | 应用于容器的修饰符       | Modifier                               | 否       |
 | pullToRefreshState      | PullToRefreshState     | 下拉刷新状态控制器       | rememberPullToRefreshState()           | 否       |
 | contentPadding          | PaddingValues          | 内容区的内边距           | PaddingValues(0.dp)                    | 否       |
